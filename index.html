@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grocery Budget Counter</title>
+<meta name="claude:search" content="A grocery budget counter for use while shopping. Set a budget, add item prices and see how much money is left, with a warning near the limit. Simple receipt-style layout.">
+<style>
+:root{--bg:#e8efe9;--paper:#fff;--ink:#17261f;--soft:#56685e;--go:#146c43;--warn:#8a5a00;--over:#b3261e;--line:#b9c8bd;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1713;--paper:#1a251f;--ink:#e8f1eb;--soft:#a3b5aa;--go:#62d197;--warn:#f0b94d;--over:#ff8a80;--line:#3a4c42;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1713;--paper:#1a251f;--ink:#e8f1eb;--soft:#a3b5aa;--go:#62d197;--warn:#f0b94d;--over:#ff8a80;--line:#3a4c42;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:26rem;margin:auto;padding:1.25rem 1rem}
+h1{font-size:1.1rem;margin:0 0 1rem}
+#left{font-size:3.6rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--go);overflow-wrap:anywhere}
+.warn #left{color:var(--warn)}.over #left{color:var(--over)}
+progress{width:100%;height:.8rem;accent-color:var(--go)}
+.warn progress{accent-color:var(--warn)}.over progress{accent-color:var(--over)}
+label{display:block;color:var(--soft);font-size:.85rem}
+#alert{background:var(--paper);border:2px solid currentColor;border-radius:.4rem;padding:.75rem;margin:.5rem 0;font-weight:700;color:var(--warn)}.over #alert{color:var(--over)}
+input,button,select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:.4rem;padding:.65rem;width:100%}
+.row{display:flex;gap:.5rem;margin:.75rem 0}.row>*{flex:1;min-width:0}
+#add{background:var(--ink);color:var(--paper);font-weight:700}
+ul{list-style:none;padding:0 1rem;background:var(--paper);margin:1rem 0}
+li{display:flex;gap:.75rem;align-items:center;padding:.6rem 0;border-bottom:1px dashed var(--line)}
+li span:first-child{flex:1;overflow-wrap:anywhere}
+li button{width:auto;padding:.2rem .6rem}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#146c43">
+</head>
+<body>
+<main id="app">
+<header style="display:flex;justify-content:space-between;align-items:start;gap:1rem">
+<h1>Grocery Budget Counter</h1>
+<details style="position:relative"><summary aria-label="Menu" style="list-style:none;cursor:pointer;font-size:1.4rem;padding:0 .5rem">&#8942;</summary>
+<div style="position:absolute;right:0;background:var(--paper);border:1px solid var(--line);border-radius:.4rem;z-index:1">
+<a href="trips.html" style="display:block;white-space:nowrap;color:var(--ink);padding:.6rem .9rem;text-decoration:none">Past trips</a>
+<a href="privacy.html" style="display:block;white-space:nowrap;color:var(--ink);padding:.6rem .9rem;text-decoration:none">Privacy policy</a></div></details>
+</header>
+<label>Currency<select id="cur"></select></label>
+<div class="row">
+<label>Budget<input id="budget" type="number" inputmode="decimal" min="0" step="0.01" placeholder="100"></label>
+<label>Tax at checkout (%)<input id="tax" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>
+</div>
+<div id="left" aria-live="polite">$0.00</div>
+<div id="status">Enter your budget to start.</div>
+<div id="alert" role="alert" hidden></div>
+<progress id="bar" max="1" value="0"></progress>
+<form id="form">
+<label>Item (optional)<input id="name" placeholder="Milk"></label>
+<div class="row">
+<label>Price<input id="price" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
+<label>Quantity<input id="qty" type="number" inputmode="numeric" min="1" step="1" value="1" required></label>
+</div>
+<button id="add">Add item</button>
+</form>
+<ul id="list"></ul>
+<button id="clear">Start a new trip</button>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let s={budget:"",tax:"",items:[]};
+try{s=JSON.parse(localStorage.getItem("grocery"))||s}catch(e){}
+const codes=["USD","GBP","EUR","PKR","INR","BDT","AED","SAR","CAD","AUD","NZD","TRY","MYR","IDR","ZAR","NGN","JPY","CNY"];
+if(!codes.includes(s.cur))s.cur="USD";
+$("cur").append(...codes.map(c=>{let n=c;try{n=c+" - "+new Intl.DisplayNames(["en"],{type:"currency"}).of(c)}catch(e){}return new Option(n,c)}));
+$("cur").value=s.cur;
+$("cur").onchange=()=>{s.cur=$("cur").value;draw()};
+const money=c=>new Intl.NumberFormat("en",{style:"currency",currency:s.cur}).format(c/100);
+let editing=null;
+function endEdit(){editing=null;$("form").reset();$("add").textContent="Add item"}
+function draw(){
+  const budget=Math.round((+s.budget||0)*100);
+  const sub=s.items.reduce((a,i)=>a+i.cents*i.qty,0);
+  const total=Math.round(sub*(1+(+s.tax||0)/100));
+  const left=budget-total, used=budget?total/budget:0;
+  $("left").textContent=money(budget?left:total);
+  $("status").textContent=!budget?"Spent so far. Enter a budget to see what’s left.":left<=0?"Total: "+money(total):(used>=.8?"Almost at your limit. ":"Left to spend. ")+"Total: "+money(total);
+  $("app").className=!budget?"":left<0?"over":used>=.8?"warn":"";
+  const msg=!budget||left>0?"":left===0?"Your budget is fully used.":"You are over budget by "+money(-left)+".";
+  if($("alert").textContent!==msg){$("alert").textContent=msg;if(msg&&navigator.vibrate)try{navigator.vibrate(200)}catch(e){}}
+  $("alert").hidden=!msg;
+  $("bar").value=Math.min(used,1);
+  $("list").replaceChildren(...s.items.map((it,n)=>{
+    const li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("span"),x=document.createElement("button");
+    a.textContent=it.name+(it.qty>1?" × "+it.qty:"");
+    b.textContent=money(it.cents*it.qty);
+    x.textContent="Remove";
+    x.onclick=()=>{if(it===editing)endEdit();s.items.splice(n,1);draw()};
+    const ed=document.createElement("button");ed.textContent="Edit";
+    ed.onclick=()=>{editing=it;$("name").value=it.name;$("price").value=(it.cents/100).toFixed(2);$("qty").value=it.qty;$("add").textContent="Save changes";$("price").focus()};
+    li.append(a,b,ed,x);return li;
+  }));
+  try{localStorage.setItem("grocery",JSON.stringify(s))}catch(e){}
+}
+for(const k of ["budget","tax"]){$(k).value=s[k];$(k).oninput=()=>{s[k]=$(k).value;draw()}}
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  const v={name:$("name").value.trim()||"Item",cents:Math.round($("price").value*100),qty:+$("qty").value};
+  if(editing)Object.assign(editing,v);else s.items.unshift(v);
+  endEdit();draw();$("price").focus();
+};
+let armed;
+$("clear").onclick=()=>{
+  if(!armed){armed=true;$("clear").textContent="Tap again to remove all items";setTimeout(()=>{armed=false;$("clear").textContent="Start a new trip"},3000);return}
+  armed=false;if(s.items.length){const t=Math.round(s.items.reduce((a,i)=>a+i.cents*i.qty,0)*(1+(+s.tax||0)/100));s.history=[{d:new Date().toLocaleDateString(),t:money(t),items:s.items.map(i=>({n:i.name,q:i.qty,p:money(i.cents*i.qty)}))},...(s.history||[])].slice(0,20)}s.items=[];endEdit();$("clear").textContent="Start a new trip";draw();
+};
+draw();
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

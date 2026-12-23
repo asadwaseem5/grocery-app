@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Past trips</title><style>
+:root{--bg:#e8efe9;--paper:#fff;--ink:#17261f;--soft:#56685e;--go:#146c43;--warn:#8a5a00;--over:#b3261e;--line:#b9c8bd;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1713;--paper:#1a251f;--ink:#e8f1eb;--soft:#a3b5aa;--go:#62d197;--warn:#f0b94d;--over:#ff8a80;--line:#3a4c42;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1713;--paper:#1a251f;--ink:#e8f1eb;--soft:#a3b5aa;--go:#62d197;--warn:#f0b94d;--over:#ff8a80;--line:#3a4c42;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:26rem;margin:auto;padding:1.25rem 1rem}
+h1{font-size:1.1rem;margin:0 0 1rem}
+#left{font-size:3.6rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--go);overflow-wrap:anywhere}
+.warn #left{color:var(--warn)}.over #left{color:var(--over)}
+progress{width:100%;height:.8rem;accent-color:var(--go)}
+.warn progress{accent-color:var(--warn)}.over progress{accent-color:var(--over)}
+label{display:block;color:var(--soft);font-size:.85rem}
+#alert{background:var(--paper);border:2px solid currentColor;border-radius:.4rem;padding:.75rem;margin:.5rem 0;font-weight:700;color:var(--warn)}.over #alert{color:var(--over)}
+input,button,select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:.4rem;padding:.65rem;width:100%}
+.row{display:flex;gap:.5rem;margin:.75rem 0}.row>*{flex:1;min-width:0}
+#add{background:var(--ink);color:var(--paper);font-weight:700}
+ul{list-style:none;padding:0 1rem;background:var(--paper);margin:1rem 0}
+li{display:flex;gap:.75rem;align-items:center;padding:.6rem 0;border-bottom:1px dashed var(--line)}
+li span:first-child{flex:1;overflow-wrap:anywhere}
+li button{width:auto;padding:.2rem .6rem}
+</style></head><body><main><p><a href="index.html" style="color:inherit">&larr; Back to budget</a></p><h1>Past trips</h1><div id="past"></div></main><script>
+const $=id=>document.getElementById(id);
+let s={budget:"",tax:"",items:[]};
+try{s=JSON.parse(localStorage.getItem("grocery"))||s}catch(e){}
+const save=()=>{try{localStorage.setItem("grocery",JSON.stringify(s))}catch(e){}};
+const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+s.history=s.history||[];
+function draw(){
+  $("past").replaceChildren(...(s.history.length?s.history:[null]).map(t=>{
+    if(!t)return el("p","No past trips yet.");
+    const d=el("details"),ul=el("ul");d.style.margin="1rem 0";
+    for(const i of t.items||[])ul.append(el("li",i.n+(i.q>1?" × "+i.q:"")+": "+i.p));
+    if(!t.items)ul.append(el("li","Items were not saved for this trip."));
+    const x=el("button","Delete trip");let armed;
+    x.onclick=()=>{if(!armed){armed=true;x.textContent="Tap again to delete";return}s.history.splice(s.history.indexOf(t),1);save();draw()};
+    d.append(el("summary",t.d+": "+t.t),ul,x);return d;
+  }));
+}
+draw();
+</script></body></html>
