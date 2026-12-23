@@ -1,1 +1,9 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.grocery_app_beta_seven.twa",
+        "sha256_cert_fingerprints": ["7D:C4:CA:16:6D:0C:B1:21:D4:E4:C8:AB:CA:7C:09:DC:FB:D0:7B:18:77:B0:60:11:FF:BA:17:34:19:80:76:4B"]
+      }
+    }]
 
